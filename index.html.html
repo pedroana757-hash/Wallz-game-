@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Wallz</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  
+  :root {
+    --cyan: #00E5C8;
+    --pink: #FF4D6D;
+    --cyan-zone: #1a4a44;
+    --pink-zone: #4a1a2a;
+    --bg: #141010;
+    --cell: #2a1f1f;
+    --cell-hover: #3a2f2f;
+    --card-bg: #1e1818;
+    --text: #ffffff;
+    --muted: #888;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; flex-direction: column; min-height: 100vh; }
+  .screen.active { display: flex; }
+
+  /* ===== MENU ===== */
+  #menuScreen {
+    padding: 60px 24px 40px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    background: radial-gradient(ellipse at 80% 20%, rgba(0,229,200,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 20% 80%, rgba(255,77,109,0.08) 0%, transparent 60%),
+                var(--bg);
+  }
+
+  .logo { font-size: 52px; font-weight: 800; letter-spacing: -2px; line-height: 1; margin-bottom: 12px; }
+  .logo span { color: var(--pink); }
+  .tagline { color: var(--muted); font-size: 15px; line-height: 1.5; margin-bottom: 40px; max-width: 300px; }
+
+  .btn-play {
+    width: 100%;
+    padding: 20px 24px;
+    background: linear-gradient(135deg, var(--cyan), var(--pink));
+    border: none;
+    border-radius: 16px;
+    color: #000;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    transition: transform 0.1s, opacity 0.1s;
+  }
+  .btn-play:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-play .play-info { text-align: left; }
+  .btn-play .play-sub { font-size: 13px; font-weight: 400; opacity: 0.7; }
+  .btn-play .play-icon { font-size: 22px; }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 18px 20px;
+    background: var(--card-bg);
+    border: 1px solid #2a2020;
+    border-radius: 14px;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    transition: transform 0.1s, background 0.1s;
+  }
+  .btn-secondary:active { transform: scale(0.98); background: #2a2020; }
+  .btn-secondary .btn-icon { font-size: 20px; }
+  .btn-secondary .btn-info { text-align: left; flex: 1; }
+  .btn-secondary .btn-sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+  .btn-row { display: flex; gap: 10px; margin-bottom: 10px; }
+  .btn-row .btn-secondary { flex: 1; flex-direction: column; align-items: center; padding: 16px 10px; }
+
+  .online-count { color: var(--muted); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; display: flex; align-items: center; gap: 6px; margin: 16px 0; }
+  .online-dot { width: 7px; height: 7px; border-radius: 50%; background: #4CAF50; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .mini-board { width: 100%; border-radius: 16px; overflow: hidden; border: 1px solid #2a2020; margin-top: 8px; }
+  .mini-board-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; padding: 8px; background: #1a1515; }
+  .mini-cell { aspect-ratio: 1; border-radius: 4px; background: var(--cell); }
+  .mini-cell.cyan-zone { background: var(--cyan-zone); }
+  .mini-cell.pink-zone { background: var(--pink-zone); }
+  .mini-cell.cyan-pawn { background: var(--cyan); border-radius: 50%; }
+  .mini-cell.pink-pawn { background: var(--pink); border-radius: 50%; }
+
+  /* ===== MATCHMAKING ===== */
+  #matchScreen {
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    padding: 40px 24px;
+    gap: 24px;
+  }
+
+  .match-title { font-size: 22px; font-weight: 700; text-align: center; }
+  .match-sub { color: var(--muted); font-size: 14px; text-align: center; }
+
+  .spinner {
+    width: 60px; height: 60px;
+    border: 3px solid #2a2020;
+    border-top-color: var(--cyan);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .btn-cancel {
+    padding: 14px 32px;
+    background: #2a2020;
+    border: none;
+    border-radius: 12px;
+    color: var(--muted);
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  /* ===== VS SCREEN ===== */
+  #vsScreen {
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .vs-top {
+    flex: 1;
+    background: linear-gradient(180deg, #0d3330 0%, #0a2a27 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px 60px;
+    gap: 12px;
+  }
+
+  .vs-bottom {
+    flex: 1;
+    background: linear-gradient(0deg, #3a0a1a 0%, #2a0a15 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 24px 40px;
+    gap: 12px;
+  }
+
+  .vs-divider {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 56px; height: 56px;
+    background: #0a0808;
+    border: 2px solid #333;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 800;
+    z-index: 10;
+    color: var(--text);
+  }
+
+  .vs-line {
+    position: absolute;
+    top: 50%;
+    left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), var(--pink), transparent);
+  }
+
+  .player-avatar {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    border: 3px solid;
+    background: #2a1f00;
+  }
+  .player-avatar.cyan { border-color: var(--cyan); box-shadow: 0 0 20px rgba(0,229,200,0.3); }
+  .player-avatar.pink { border-color: var(--pink); box-shadow: 0 0 20px rgba(255,77,109,0.3); }
+
+  .player-label { font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+  .player-name { font-size: 18px; font-weight: 700; }
+  .player-rank { font-size: 13px; color: var(--muted); }
+
+  .player-stats { display: flex; gap: 8px; }
+  .stat-box {
+    background: rgba(0,0,0,0.3);
+    border-radius: 10px;
+    padding: 8px 12px;
+    text-align: center;
+  }
+  .stat-label { font-size: 9px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  .stat-value { font-size: 18px; font-weight: 700; }
+  .stat-value.cyan { color: var(--cyan); }
+  .stat-value.pink { color: var(--pink); }
+
+  .tap-skip { font-size: 11px; color: rgba(255,255,255,0.2); letter-spacing: 1px; text-transform: uppercase; position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); }
+
+  /* ===== GAME SCREEN ===== */
+  #gameScreen {
+    background: var(--bg);
+    flex-direction: column;
+  }
+
+  .game-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px 8px;
+    gap: 12px;
+    border-bottom: 1px solid #1a1515;
+  }
+
+  .header-back {
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .header-live {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 auto;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #4CAF50; }
+
+  /* BOARD */
+  .board-container {
+    padding: 8px 12px;
+    position: relative;
+  }
+
+  .board-wrap {
+    position: relative;
+    display: flex;
+    gap: 4px;
+  }
+
+  .board-labels-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    padding: 2px 0;
+  }
+
+  .board-label { font-size: 10px; color: var(--muted); text-align: center; width: 14px; }
+
+  .board-main { flex: 1; }
+
+  #board {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 3px;
+    position: relative;
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    background: var(--cell);
+    border-radius: 6px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .cell.cyan-zone { background: var(--cyan-zone); }
+  .cell.pink-zone { background: var(--pink-zone); }
+  .cell.highlight { background: #3a3020 !important; box-shadow: 0 0 0 2px rgba(255,220,0,0.4); }
+  .cell.valid-move { background: #2a3020 !important; box-shadow: 0 0 0 2px rgba(100,200,100,0.3); }
+
+  .pawn {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 65%;
+    height: 65%;
+    border-radius: 50%;
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 5;
+  }
+  .pawn.cyan { background: var(--cyan); box-shadow: 0 0 10px rgba(0,229,200,0.5); }
+  .pawn.pink { background: var(--pink); box-shadow: 0 0 10px rgba(255,77,109,0.5); }
+
+  .board-labels-bottom {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 2px;
+    padding-left: 18px;
+  }
+
+  /* WALLS ON BOARD */
+  .wall-h, .wall-v {
+    position: absolute;
+    background: var(--pink);
+    border-radius: 3px;
+    z-index: 10;
+    pointer-events: none;
+    transform-origin: center;
+    animation: wallPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .wall-h.cyan-wall, .wall-v.cyan-wall { background: var(--cyan); }
+
+  @keyframes wallPop {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .wall-preview {
+    position: absolute;
+    background: rgba(255,220,0,0.4);
+    border: 2px dashed rgba(255,220,0,0.7);
+    border-radius: 3px;
+    z-index: 15;
+    pointer-events: none;
+  }
+
+  /* WALL CONTROLS */
+  .wall-controls {
+    margin: 8px 12px;
+    background: var(--card-bg);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid #2a2020;
+  }
+
+  .wall-btn {
+    width: 56px; height: 48px;
+    background: #2a2020;
+    border: 1px solid #3a3030;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+    transition: background 0.1s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .wall-btn:active { cursor: grabbing; }
+  .wall-btn.active { background: #3a3030; border-color: rgba(255,255,255,0.2); }
+  .wall-btn.disabled { opacity: 0.3; pointer-events: none; }
+
+  .wall-btn-inner {
+    pointer-events: none;
+    background: white;
+    border-radius: 2px;
+  }
+  .wall-btn-h .wall-btn-inner { width: 32px; height: 5px; }
+  .wall-btn-v .wall-btn-inner { width: 5px; height: 32px; }
+
+  .walls-center { flex: 1; text-align: center; }
+  .walls-label { font-size: 10px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  .walls-count { font-size: 28px; font-weight: 800; color: var(--pink); }
+  .walls-count.cyan { color: var(--cyan); }
+
+  /* PLAYER CARDS */
+  .player-cards {
+    padding: 0 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .player-card {
+    background: var(--card-bg);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid #2a2020;
+    transition: border-color 0.2s;
+  }
+  .player-card.your-turn-cyan { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,229,200,0.1); }
+  .player-card.your-turn-pink { border-color: var(--pink); box-shadow: 0 0 12px rgba(255,77,109,0.1); }
+
+  .card-avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: #2a1f00;
+    border: 2px solid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .card-avatar.cyan { border-color: var(--cyan); }
+  .card-avatar.pink { border-color: var(--pink); }
+
+  .avatar-dot {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--card-bg);
+  }
+  .avatar-dot.cyan { background: var(--cyan); }
+  .avatar-dot.pink { background: var(--pink); }
+
+  .card-info { flex: 1; min-width: 0; }
+  .card-role { font-size: 9px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  .card-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-elo { font-size: 11px; color: var(--muted); }
+  .card-elo span { color: var(--cyan); }
+  .card-elo span.pink { color: var(--pink); }
+
+  .card-right { text-align: right; flex-shrink: 0; }
+  .card-timer { font-size: 18px; font-weight: 700; }
+  .card-timer.cyan { color: var(--cyan); }
+  .card-timer.pink { color: var(--pink); }
+  .card-walls-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+  .card-walls-bars { display: flex; gap: 2px; justify-content: flex-end; margin-top: 3px; }
+  .wall-bar {
+    width: 6px; height: 12px;
+    border-radius: 2px;
+    transition: opacity 0.3s;
+  }
+  .wall-bar.cyan { background: var(--cyan); }
+  .wall-bar.pink { background: var(--pink); }
+  .wall-bar.used { opacity: 0.2; }
+
+  .turn-indicator {
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 4px 0;
+  }
+
+  /* ===== VICTORY SCREEN ===== */
+  #victoryScreen {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .victory-bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0.15;
+    background: radial-gradient(ellipse at center, var(--pink) 0%, transparent 70%);
+    transition: background 0.5s;
+  }
+  .victory-bg.cyan-win { background: radial-gradient(ellipse at center, var(--cyan) 0%, transparent 70%); }
+
+  .victory-modal {
+    background: var(--card-bg);
+    border-radius: 24px;
+    padding: 32px 24px;
+    width: 100%;
+    max-width: 360px;
+    border: 1px solid;
+    border-color: var(--pink);
+    text-align: center;
+    position: relative;
+    z-index: 1;
+    animation: modalIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .victory-modal.cyan-win { border-color: var(--cyan); }
+
+  @keyframes modalIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .victory-label { font-size: 11px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+  .victory-title { font-size: 48px; font-weight: 900; color: var(--pink); margin-bottom: 6px; line-height: 1; }
+  .victory-title.cyan-win { color: var(--cyan); }
+  .victory-sub { font-size: 15px; color: var(--muted); margin-bottom: 24px; }
+
+  .victory-stats {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding: 16px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 14px;
+  }
+
+  .vstat { text-align: center; }
+  .vstat-label { font-size: 9px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  .vstat-value { font-size: 22px; font-weight: 700; }
+
+  .btn-rematch {
+    width: 100%;
+    padding: 16px;
+    background: #f5f0e8;
+    border: none;
+    border-radius: 14px;
+    color: #000;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 12px;
+    transition: transform 0.1s;
+  }
+  .btn-rematch:active { transform: scale(0.98); }
+
+  .btn-back-menu {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 15px;
+    cursor: pointer;
+    padding: 8px;
+  }
+
+  /* ===== AI MODE SCREEN ===== */
+  #aiScreen {
+    background: var(--bg);
+    flex-direction: column;
+  }
+
+  /* Winning board flash */
+  #board.winner-cyan .cell { background: #0d3330 !important; transition: background 0.5s; }
+  #board.winner-pink .cell { background: #3a0a1a !important; transition: background 0.5s; }
+  #board.winner-cyan .cell.cyan-zone { background: var(--cyan-zone) !important; }
+  #board.winner-pink .cell.pink-zone { background: var(--pink-zone) !important; }
+</style>
+</head>
+<body>
+
+<!-- MENU -->
+<div id="menuScreen" class="screen active">
+  <div class="logo">Wall<span>z</span></div>
+  <div class="tagline">Race your pawn to the other side. Drop walls to slow your opponent down.</div>
+
+  <button class="btn-play" onclick="showMatchmaking()">
+    <div class="play-info">
+      <div>Play</div>
+      <div class="play-sub">Ranked match — find opponent online</div>
+    </div>
+    <div class="play-icon">▶</div>
+  </button>
+
+  <button class="btn-secondary" onclick="startAI()">
+    <div class="btn-icon">🤖</div>
+    <div class="btn-info">
+      <div>Play Computer</div>
+      <div class="btn-sub">Single player vs IA</div>
+    </div>
+  </button>
+
+  <button class="btn-secondary" onclick="startLocal()">
+    <div class="btn-icon">👥</div>
+    <div class="btn-info">
+      <div>Play a Friend</div>
+      <div class="btn-sub">2 players — same device</div>
+    </div>
+  </button>
+
+  <div class="online-count">
+    <div class="online-dot"></div>
+    <span id="onlineCount">--- PLAYERS ONLINE</span>
+  </div>
+
+  <div class="mini-board">
+    <div class="mini-board-grid" id="miniBoard"></div>
+  </div>
+</div>
+
+<!-- MATCHMAKING -->
+<div id="matchScreen" class="screen">
+  <div class="match-title">Procurando partida...</div>
+  <div class="match-sub">Aguarde um oponente entrar</div>
+  <div class="spinner"></div>
+  <div id="matchStatus" class="match-sub" style="color: var(--cyan)"></div>
+  <button class="btn-cancel" onclick="cancelMatch()">Cancelar</button>
+</div>
+
+<!-- VS SCREEN -->
+<div id="vsScreen" class="screen" onclick="startGameFromVS()">
+  <div class="vs-top">
+    <div class="player-label">PLAYER 1</div>
+    <div class="player-avatar cyan">☀️</div>
+    <div class="player-name" id="vsP1Name">Jogador 1</div>
+    <div class="player-rank" id="vsP1Rank">#—</div>
+    <div class="player-stats">
+      <div class="stat-box"><div class="stat-label">ELO</div><div class="stat-value cyan" id="vsP1Elo">1000</div></div>
+      <div class="stat-box"><div class="stat-label">WINS</div><div class="stat-value" id="vsP1Wins">0</div></div>
+      <div class="stat-box"><div class="stat-label">LOSSES</div><div class="stat-value" id="vsP1Loss">0</div></div>
+    </div>
+  </div>
+
+  <div class="vs-line"></div>
+  <div class="vs-divider">VS</div>
+
+  <div class="vs-bottom">
+    <div class="player-label" style="color: var(--pink)">YOU</div>
+    <div class="player-avatar pink">☀️</div>
+    <div class="player-name" id="vsP2Name">Você</div>
+    <div class="player-rank" id="vsP2Rank">#—</div>
+    <div class="player-stats">
+      <div class="stat-box"><div class="stat-label">ELO</div><div class="stat-value pink" id="vsP2Elo">1000</div></div>
+      <div class="stat-box"><div class="stat-label">WINS</div><div class="stat-value" id="vsP2Wins">0</div></div>
+      <div class="stat-box"><div class="stat-label">LOSSES</div><div class="stat-value" id="vsP2Loss">0</div></div>
+    </div>
+    <div class="tap-skip">TAP TO SKIP</div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="gameScreen" class="screen">
+  <div class="game-header">
+    <div class="header-back" onclick="leaveGame()">← menu</div>
+    <div class="header-live"><div class="live-dot"></div> LIVE</div>
+  </div>
+
+  <div class="board-container">
+    <div class="board-wrap">
+      <div class="board-labels-left" id="labelsLeft"></div>
+      <div class="board-main">
+        <div id="board"></div>
+        <div class="board-labels-bottom" id="labelsBottom"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wall-controls">
+    <div class="wall-btn wall-btn-h" id="wallBtnH" 
+         ontouchstart="startWallDrag(event,'h')" 
+         onmousedown="startWallDrag(event,'h')">
+      <div class="wall-btn-inner"></div>
+    </div>
+    <div class="walls-center">
+      <div class="walls-label">WALLS</div>
+      <div class="walls-count" id="wallsCount">10</div>
+    </div>
+    <div class="wall-btn wall-btn-v" id="wallBtnV"
+         ontouchstart="startWallDrag(event,'v')"
+         onmousedown="startWallDrag(event,'v')">
+      <div class="wall-btn-inner"></div>
+    </div>
+  </div>
+
+  <div class="player-cards">
+    <div class="player-card" id="cardOpponent">
+      <div class="card-avatar cyan">☀️<div class="avatar-dot cyan"></div></div>
+      <div class="card-info">
+        <div class="card-role">OPPONENT</div>
+        <div class="card-name" id="oppName">Oponente</div>
+        <div class="card-elo"><span id="oppElo">1000</span></div>
+      </div>
+      <div class="card-right">
+        <div class="card-timer cyan" id="oppTimer">1:00</div>
+        <div class="card-walls-label">WALLS · <span id="oppWallCount">10</span></div>
+        <div class="card-walls-bars" id="oppWallBars"></div>
+      </div>
+    </div>
+
+    <div class="turn-indicator" id="turnIndicator">YOUR TURN</div>
+
+    <div class="player-card" id="cardYou">
+      <div class="card-avatar pink">☀️<div class="avatar-dot pink"></div></div>
+      <div class="card-info">
+        <div class="card-role">YOU</div>
+        <div class="card-name" id="youName">Você</div>
+        <div class="card-elo"><span class="pink" id="youElo">1000</span></div>
+      </div>
+      <div class="card-right">
+        <div class="card-timer pink" id="youTimer">1:00</div>
+        <div class="card-walls-label">WALLS · <span id="youWallCount">10</span></div>
+        <div class="card-walls-bars" id="youWallBars"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VICTORY -->
+<div id="victoryScreen" class="screen">
+  <div class="victory-bg" id="victoryBg"></div>
+  <div class="victory-modal" id="victoryModal">
+    <div class="victory-label">VICTORY</div>
+    <div class="victory-title" id="victoryTitle">You win</div>
+    <div class="victory-sub" id="victorySub">Nice run.</div>
+    <div class="victory-stats">
+      <div class="vstat">
+        <div class="vstat-label">MOVES</div>
+        <div class="vstat-value" id="vMoves">0</div>
+      </div>
+      <div class="vstat">
+        <div class="vstat-label">WALLS</div>
+        <div class="vstat-value" id="vWalls">0·0</div>
+      </div>
+      <div class="vstat">
+        <div class="vstat-label">TURNS EACH</div>
+        <div class="vstat-value" id="vTurns">0/0</div>
+      </div>
+    </div>
+    <button class="btn-rematch" onclick="rematch()">Rematch</button>
+    <button class="btn-back-menu" onclick="backToMenu()">Back to menu</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, onValue, remove, push, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDIoNBcdboH6hvPOwookv5rigmt6lfnEDY",
+  authDomain: "wallz-game.firebaseapp.com",
+  databaseURL: "https://wallz-game-default-rtdb.firebaseio.com",
+  projectId: "wallz-game",
+  storageBucket: "wallz-game.firebasestorage.app",
+  messagingSenderId: "1068712104411",
+  appId: "1:1068712104411:web:d155b45ad964d77f0897fe"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// ===== GAME STATE =====
+let gameState = {
+  mode: null, // 'online','ai','local'
+  myColor: 'pink', // pink or cyan
+  turn: 'cyan', // who moves
+  pawns: { cyan: {r:0,c:4}, pink: {r:8,c:4} },
+  walls: [],
+  wallsLeft: { cyan: 10, pink: 10 },
+  moveCount: 0,
+  turnCount: { cyan: 0, pink: 0 },
+  gameId: null,
+  myId: null,
+  opponentId: null,
+  matchRef: null,
+  gameRef: null,
+  timerInterval: null,
+  timers: { cyan: 60, pink: 60 },
+  vsTimeout: null,
+  aiThinking: false
+};
+
+// ===== MINI BOARD =====
+function buildMiniBoard() {
+  const grid = document.getElementById('miniBoard');
+  grid.innerHTML = '';
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'mini-cell';
+      if (r === 0) cell.classList.add('cyan-zone');
+      else if (r === 8) cell.classList.add('pink-zone');
+      if (r === 4 && c === 4) cell.classList.add('cyan-pawn');
+      if (r === 5 && c === 4) cell.classList.add('pink-pawn');
+      grid.appendChild(cell);
+    }
+  }
+}
+buildMiniBoard();
+
+// ===== SCREENS =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+window.showMatchmaking = function() {
+  gameState.mode = 'online';
+  showScreen('matchScreen');
+  findMatch();
+};
+
+window.startAI = function() {
+  gameState.mode = 'ai';
+  gameState.myColor = 'pink';
+  initGame();
+  showVS('IA Bot', 'Computer', false);
+};
+
+window.startLocal = function() {
+  gameState.mode = 'local';
+  gameState.myColor = 'pink';
+  initGame();
+  showVS('Jogador 1', 'Jogador 2', false);
+};
+
+window.startGameFromVS = function() {
+  if (gameState.vsTimeout) clearTimeout(gameState.vsTimeout);
+  showScreen('gameScreen');
+  startTimer();
+};
+
+// ===== ONLINE MATCHMAKING =====
+let myPlayerId = 'p_' + Math.random().toString(36).substr(2, 9);
+let waitingRef = null;
+let gameListener = null;
+
+window.findMatch = function() {
+  document.getElementById('matchStatus').textContent = 'Procurando jogadores...';
+  const waitingListRef = ref(db, 'waiting');
+
+  get(waitingListRef).then(snap => {
+    const waiting = snap.val();
+    let foundOpponent = null;
+    let foundKey = null;
+
+    if (waiting) {
+      for (const [key, val] of Object.entries(waiting)) {
+        if (val.id !== myPlayerId) {
+          foundOpponent = val;
+          foundKey = key;
+          break;
+        }
+      }
+    }
+
+    if (foundOpponent) {
+      // Join existing game
+      remove(ref(db, 'waiting/' + foundKey));
+      const gameId = foundKey;
+      gameState.gameId = gameId;
+      gameState.myColor = 'cyan';
+      gameState.myId = myPlayerId;
+      gameState.opponentId = foundOpponent.id;
+
+      initGame();
+      set(ref(db, 'games/' + gameId + '/cyan'), { id: myPlayerId, name: 'Jogador' });
+      set(ref(db, 'games/' + gameId + '/started'), true);
+      document.getElementById('matchStatus').textContent = 'Oponente encontrado!';
+      setTimeout(() => {
+        showVS(foundOpponent.name || 'Oponente', 'Você', true);
+        listenGame(gameId);
+      }, 500);
+    } else {
+      // Wait for opponent
+      const newRef = push(waitingListRef, { id: myPlayerId, name: 'Jogador', ts: serverTimestamp() });
+      waitingRef = newRef;
+      gameState.gameId = newRef.key;
+      gameState.myColor = 'pink';
+      gameState.myId = myPlayerId;
+
+      initGame();
+      set(ref(db, 'games/' + newRef.key + '/pink'), { id: myPlayerId, name: 'Jogador' });
+
+      document.getElementById('matchStatus').textContent = 'Aguardando oponente...';
+
+      // Listen for opponent joining
+      const startedRef = ref(db, 'games/' + newRef.key + '/started');
+      const unsubStart = onValue(startedRef, (snap) => {
+        if (snap.val() === true) {
+          unsubStart();
+          get(ref(db, 'games/' + newRef.key + '/cyan')).then(cSnap => {
+            const cData = cSnap.val();
+            gameState.opponentId = cData?.id;
+            document.getElementById('matchStatus').textContent = 'Oponente encontrado!';
+            setTimeout(() => {
+              showVS(cData?.name || 'Oponente', 'Você', true);
+              listenGame(newRef.key);
+            }, 500);
+          });
+        }
+      });
+    }
+  });
+};
+
+function listenGame(gameId) {
+  const movesRef = ref(db, 'games/' + gameId + '/moves');
+  gameListener = onValue(movesRef, (snap) => {
+    const moves = snap.val();
+    if (!moves) return;
+    const arr = Object.values(moves).sort((a,b) => a.ts - b.ts);
+    // Replay moves
+    syncMovesFromFirebase(arr);
+  });
+}
+
+function syncMovesFromFirebase(moves) {
+  // We track applied moves count
+  if (!gameState.appliedMoves) gameState.appliedMoves = 0;
+  for (let i = gameState.appliedMoves; i < moves.length; i++) {
+    const mv = moves[i];
+    if (mv.player !== gameState.myColor) {
+      applyMove(mv, false);
+    }
+    gameState.appliedMoves++;
+  }
+}
+
+function pushMoveOnline(moveObj) {
+  if (!gameState.gameId) return;
+  const movesRef = ref(db, 'games/' + gameState.gameId + '/moves');
+  push(movesRef, { ...moveObj, ts: Date.now() });
+}
+
+window.cancelMatch = function() {
+  if (waitingRef) remove(waitingRef);
+  if (gameListener) gameListener();
+  showScreen('menuScreen');
+};
+
+// ===== VS SCREEN =====
+function showVS(p1Name, p2Name, isOnline) {
+  document.getElementById('vsP1Name').textContent = p1Name;
+  document.getElementById('vsP2Name').textContent = p2Name;
+  document.getElementById('vsP1Elo').textContent = '1000';
+  document.getElementById('vsP2Elo').textContent = '1000';
+  document.getElementById('vsP1Wins').textContent = '—';
+  document.getElementById('vsP1Loss').textContent = '—';
+  document.getElementById('vsP2Wins').textContent = '—';
+  document.getElementById('vsP2Loss').textContent = '—';
+  document.getElementById('oppName').textContent = p1Name;
+  document.getElementById('youName').textContent = p2Name;
+  showScreen('vsScreen');
+  gameState.vsTimeout = setTimeout(() => {
+    showScreen('gameScreen');
+    startTimer();
+  }, 3000);
+}
+
+// ===== GAME INIT =====
+function initGame() {
+  gameState.pawns = { cyan: {r:0,c:4}, pink: {r:8,c:4} };
+  gameState.walls = [];
+  gameState.wallsLeft = { cyan: 10, pink: 10 };
+  gameState.turn = 'cyan';
+  gameState.moveCount = 0;
+  gameState.turnCount = { cyan: 0, pink: 0 };
+  gameState.timers = { cyan: 60, pink: 60 };
+  gameState.appliedMoves = 0;
+  gameState.aiThinking = false;
+  buildBoard();
+  updateUI();
+}
+
+// ===== BUILD BOARD =====
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  board.className = '';
+
+  // Labels left
+  const ll = document.getElementById('labelsLeft');
+  ll.innerHTML = '';
+  for (let r = 1; r <= 9; r++) {
+    const l = document.createElement('div');
+    l.className = 'board-label';
+    l.textContent = r;
+    ll.appendChild(l);
+  }
+
+  // Labels bottom
+  const lb = document.getElementById('labelsBottom');
+  lb.innerHTML = '';
+  for (const c of ['a','b','c','d','e','f','g','h','i']) {
+    const l = document.createElement('div');
+    l.className = 'board-label';
+    l.textContent = c;
+    lb.appendChild(l);
+  }
+
+  // Cells
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      if (r === 0) cell.classList.add('cyan-zone');
+      else if (r === 8) cell.classList.add('pink-zone');
+      cell.addEventListener('click', () => onCellClick(r, c));
+      board.appendChild(cell);
+    }
+  }
+  renderPawns();
+}
+
+function getCell(r, c) {
+  return document.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+}
+
+// ===== PAWNS =====
+function renderPawns() {
+  document.querySelectorAll('.pawn').forEach(p => p.remove());
+  for (const color of ['cyan','pink']) {
+    const {r,c} = gameState.pawns[color];
+    const cell = getCell(r, c);
+    if (!cell) continue;
+    const pawn = document.createElement('div');
+    pawn.className = `pawn ${color}`;
+    pawn.id = `pawn-${color}`;
+    cell.appendChild(pawn);
+  }
+}
+
+// ===== WALLS RENDER =====
+function renderWalls() {
+  document.querySelectorAll('.wall-h, .wall-v, .wall-preview').forEach(w => w.remove());
+  const board = document.getElementById('board');
+  const boardRect = board.getBoundingClientRect();
+  const cellSize = boardRect.width / 9;
+  const gap = 3;
+
+  for (const wall of gameState.walls) {
+    placeWallElement(wall, cellSize, gap, false);
+  }
+}
+
+function placeWallElement(wall, cellSize, gap, isNew) {
+  const board = document.getElementById('board');
+  const el = document.createElement('div');
+  const thick = 5;
+
+  if (wall.type === 'h') {
+    el.className = 'wall-h' + (wall.color === 'cyan' ? ' cyan-wall' : '');
+    el.style.height = thick + 'px';
+    el.style.width = (cellSize * 2 + gap) + 'px';
+    el.style.top = ((wall.r + 1) * (cellSize + gap) - thick/2 - gap) + 'px';
+    el.style.left = (wall.c * (cellSize + gap)) + 'px';
+  } else {
+    el.className = 'wall-v' + (wall.color === 'cyan' ? ' cyan-wall' : '');
+    el.style.width = thick + 'px';
+    el.style.height = (cellSize * 2 + gap) + 'px';
+    el.style.left = ((wall.c + 1) * (cellSize + gap) - thick/2 - gap) + 'px';
+    el.style.top = (wall.r * (cellSize + gap)) + 'px';
+  }
+
+  if (isNew) el.style.animation = 'wallPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)';
+  board.appendChild(el);
+}
+
+// ===== MOVE LOGIC =====
+function canMove(fromR, fromC, toR, toC) {
+  if (toR < 0 || toR > 8 || toC < 0 || toC > 8) return false;
+  return !isWallBetween(fromR, fromC, toR, toC);
+}
+
+function isWallBetween(r1, c1, r2, c2) {
+  for (const w of gameState.walls) {
+    if (w.type === 'h') {
+      // horizontal wall between rows w.r and w.r+1
+      if (r2 === r1 + 1 && r1 === w.r) {
+        if ((c1 === w.c || c1 === w.c + 1)) return true;
+      }
+      if (r2 === r1 - 1 && r2 === w.r) {
+        if ((c1 === w.c || c1 === w.c + 1)) return true;
+      }
+    } else {
+      // vertical wall between cols w.c and w.c+1
+      if (c2 === c1 + 1 && c1 === w.c) {
+        if ((r1 === w.r || r1 === w.r + 1)) return true;
+      }
+      if (c2 === c1 - 1 && c2 === w.c) {
+        if ((r1 === w.r || r1 === w.r + 1)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function getValidMoves(color) {
+  const {r, c} = gameState.pawns[color];
+  const other = color === 'cyan' ? 'pink' : 'cyan';
+  const {r: or, c: oc} = gameState.pawns[other];
+  const moves = [];
+
+  const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+  for (const [dr, dc] of dirs) {
+    const nr = r + dr, nc = c + dc;
+    if (!canMove(r, c, nr, nc)) continue;
+    // Check if opponent is there
+    if (nr === or && nc === oc) {
+      // Try to jump over
+      const jr = nr + dr, jc = nc + dc;
+      if (jr >= 0 && jr < 9 && jc >= 0 && jc < 9 && canMove(nr, nc, jr, jc)) {
+        moves.push({r: jr, c: jc});
+      } else {
+        // Diagonal jumps
+        const perp = dr === 0 ? [[-1,0],[1,0]] : [[0,-1],[0,1]];
+        for (const [pr, pc] of perp) {
+          const dr2 = nr + pr, dc2 = nc + pc;
+          if (dr2 >= 0 && dr2 < 9 && dc2 >= 0 && dc2 < 9 && canMove(nr, nc, dr2, dc2)) {
+            moves.push({r: dr2, c: dc2});
+          }
+        }
+      }
+    } else {
+      moves.push({r: nr, c: nc});
+    }
+  }
+  return moves;
+}
+
+function hasPath(color, walls) {
+  const savedWalls = gameState.walls;
+  gameState.walls = walls;
+  const {r, c} = gameState.pawns[color];
+  const goalRow = color === 'cyan' ? 8 : 0;
+
+  const visited = new Set();
+  const queue = [{r, c}];
+  visited.add(r + ',' + c);
+
+  while (queue.length > 0) {
+    const {r: cr, c: cc} = queue.shift();
+    if (cr === goalRow) { gameState.walls = savedWalls; return true; }
+    for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+      const nr = cr + dr, nc = cc + dc;
+      if (nr < 0 || nr > 8 || nc < 0 || nc > 8) continue;
+      if (visited.has(nr + ',' + nc)) continue;
+      if (!isWallBetween(cr, cc, nr, nc)) {
+        visited.add(nr + ',' + nc);
+        queue.push({r: nr, c: nc});
+      }
+    }
+  }
+  gameState.walls = savedWalls;
+  return false;
+}
+
+function canPlaceWall(wall) {
+  // Check overlap
+  for (const w of gameState.walls) {
+    if (w.type === wall.type && w.r === wall.r && w.c === wall.c) return false;
+    // Check crossing
+    if (w.type === 'h' && wall.type === 'h' && w.r === wall.r) {
+      if (Math.abs(w.c - wall.c) < 2) return false;
+    }
+    if (w.type === 'v' && wall.type === 'v' && w.c === wall.c) {
+      if (Math.abs(w.r - wall.r) < 2) return false;
+    }
+    // Cross check
+    if (w.type === 'h' && wall.type === 'v') {
+      if (w.r === wall.r && w.c === wall.c) return false;
+    }
+    if (w.type === 'v' && wall.type === 'h') {
+      if (w.r === wall.r && w.c === wall.c) return false;
+    }
+  }
+
+  // Bounds
+  if (wall.type === 'h' && (wall.r < 0 || wall.r > 7 || wall.c < 0 || wall.c > 7)) return false;
+  if (wall.type === 'v' && (wall.c < 0 || wall.c > 7 || wall.r < 0 || wall.r > 7)) return false;
+
+  // Check path
+  const testWalls = [...gameState.walls, wall];
+  return hasPath('cyan', testWalls) && hasPath('pink', testWalls);
+}
+
+// ===== CELL CLICK (MOVE) =====
+function onCellClick(r, c) {
+  if (isDragging) return;
+  const myColor = getMyColor();
+  if (gameState.turn !== myColor) return;
+  if (gameState.aiThinking) return;
+
+  const valid = getValidMoves(myColor);
+  if (valid.some(m => m.r === r && m.c === c)) {
+    const moveObj = { type: 'move', r, c, player: myColor };
+    applyMove(moveObj, true);
+    if (gameState.mode === 'online') pushMoveOnline(moveObj);
+    if (gameState.mode === 'ai') setTimeout(aiMove, 500);
+  }
+}
+
+function applyMove(moveObj, isLocal) {
+  if (moveObj.type === 'move') {
+    gameState.pawns[moveObj.player] = {r: moveObj.r, c: moveObj.c};
+    gameState.moveCount++;
+    gameState.turnCount[moveObj.player]++;
+  } else if (moveObj.type === 'wall') {
+    gameState.walls.push({ type: moveObj.wType, r: moveObj.r, c: moveObj.c, color: moveObj.player });
+    gameState.wallsLeft[moveObj.player]--;
+    gameState.turnCount[moveObj.player]++;
+  }
+
+  gameState.turn = moveObj.player === 'cyan' ? 'pink' : 'cyan';
+
+  renderPawns();
+  renderWalls();
+  updateUI();
+
+  const winner = checkWinner();
+  if (winner) {
+    setTimeout(() => showVictory(winner), 300);
+  } else if (gameState.mode === 'ai' && gameState.turn !== getMyColor()) {
+    setTimeout(aiMove, 600);
+  }
+}
+
+function getMyColor() {
+  if (gameState.mode === 'local') return gameState.turn;
+  return gameState.myColor;
+}
+
+// ===== WINNER CHECK =====
+function checkWinner() {
+  if (gameState.pawns.cyan.r === 8) return 'cyan';
+  if (gameState.pawns.pink.r === 0) return 'pink';
+  return null;
+}
+
+// ===== AI =====
+function aiMove() {
+  if (gameState.turn === gameState.myColor) return;
+  gameState.aiThinking = true;
+
+  const aiColor = gameState.myColor === 'pink' ? 'cyan' : 'pink';
+  const myColor = gameState.myColor;
+
+  // Simple AI: prefer moving toward goal, occasionally place walls
+  const moves = getValidMoves(aiColor);
+  const goalRow = aiColor === 'cyan' ? 8 : 0;
+
+  // Score moves
+  let best = null;
+  let bestScore = -999;
+
+  for (const m of moves) {
+    const dist = Math.abs(m.r - goalRow);
+    const score = (8 - dist) + Math.random() * 0.5;
+    if (score > bestScore) { bestScore = score; best = m; }
+  }
+
+  // Maybe place wall if opponent is close
+  const oppPawn = gameState.pawns[myColor];
+  const oppGoalRow = myColor === 'cyan' ? 8 : 0;
+  const oppDist = Math.abs(oppPawn.r - oppGoalRow);
+
+  if (gameState.wallsLeft[aiColor] > 0 && oppDist <= 3 && Math.random() < 0.4) {
+    // Try to place a wall near opponent
+    const wType = Math.random() < 0.5 ? 'h' : 'v';
+    let placed = false;
+    const attempts = 10;
+    for (let i = 0; i < attempts && !placed; i++) {
+      const wr = Math.max(0, Math.min(7, oppPawn.r + Math.floor(Math.random()*3) - 1));
+      const wc = Math.max(0, Math.min(7, oppPawn.c + Math.floor(Math.random()*3) - 1));
+      const wall = {type: wType, r: wr, c: wc};
+      if (canPlaceWall(wall)) {
+        const moveObj = { type: 'wall', wType, r: wr, c: wc, player: aiColor };
+        gameState.aiThinking = false;
+        applyMove(moveObj, true);
+        placed = true;
+      }
+    }
+    if (!placed && best) {
+      gameState.aiThinking = false;
+      applyMove({ type: 'move', r: best.r, c: best.c, player: aiColor }, true);
+    }
+  } else if (best) {
+    gameState.aiThinking = false;
+    applyMove({ type: 'move', r: best.r, c: best.c, player: aiColor }, true);
+  }
+}
+
+// ===== WALL DRAG =====
+let isDragging = false;
+let dragType = null;
+let previewEl = null;
+let previewWall = null;
+
+window.startWallDrag = function(e, type) {
+  e.preventDefault();
+  const myColor = getMyColor();
+  if (gameState.turn !== myColor) return;
+  if (gameState.wallsLeft[myColor] <= 0) return;
+  if (gameState.aiThinking) return;
+
+  isDragging = true;
+  dragType = type;
+
+  document.addEventListener('touchmove', onDragMove, {passive: false});
+  document.addEventListener('touchend', onDragEnd);
+  document.addEventListener('mousemove', onDragMove);
+  document.addEventListener('mouseup', onDragEnd);
+};
+
+function onDragMove(e) {
+  if (!isDragging) return;
+  e.preventDefault();
+  const touch = e.touches ? e.touches[0] : e;
+  const wall = getWallFromPoint(touch.clientX, touch.clientY, dragType);
+
+  if (previewEl) previewEl.remove();
+  if (!wall) { previewWall = null; return; }
+
+  previewWall = wall;
+  showWallPreview(wall);
+}
+
+function onDragEnd(e) {
+  if (!isDragging) return;
+  isDragging = false;
+  document.removeEventListener('touchmove', onDragMove);
+  document.removeEventListener('touchend', onDragEnd);
+  document.removeEventListener('mousemove', onDragMove);
+  document.removeEventListener('mouseup', onDragEnd);
+
+  if (previewEl) { previewEl.remove(); previewEl = null; }
+
+  if (previewWall && canPlaceWall(previewWall)) {
+    const myColor = getMyColor();
+    const moveObj = { type: 'wall', wType: previewWall.type, r: previewWall.r, c: previewWall.c, player: myColor };
+    applyMove(moveObj, true);
+    if (gameState.mode === 'online') pushMoveOnline(moveObj);
+    if (gameState.mode === 'ai') setTimeout(aiMove, 600);
+  }
+  previewWall = null;
+}
+
+function getWallFromPoint(x, y, type) {
+  const board = document.getElementById('board');
+  const rect = board.getBoundingClientRect();
+  const cellSize = rect.width / 9;
+  const gap = 3;
+
+  const relX = x - rect.left;
+  const relY = y - rect.top;
+
+  const c = Math.floor(relX / (cellSize + gap));
+  const r = Math.floor(relY / (cellSize + gap));
+
+  if (type === 'h') {
+    if (r < 0 || r > 7 || c < 0 || c > 7) return null;
+    return { type: 'h', r, c };
+  } else {
+    if (c < 0 || c > 7 || r < 0 || r > 7) return null;
+    return { type: 'v', r, c };
+  }
+}
+
+function showWallPreview(wall) {
+  const board = document.getElementById('board');
+  const rect = board.getBoundingClientRect();
+  const cellSize = rect.width / 9;
+  const gap = 3;
+  const thick = 5;
+  const valid = canPlaceWall(wall);
+
+  const el = document.createElement('div');
+  el.className = 'wall-preview';
+  el.style.background = valid ? 'rgba(255,220,0,0.4)' : 'rgba(255,50,50,0.4)';
+  el.style.borderColor = valid ? 'rgba(255,220,0,0.7)' : 'rgba(255,50,50,0.7)';
+
+  if (wall.type === 'h') {
+    el.style.height = thick + 'px';
+    el.style.width = (cellSize * 2 + gap) + 'px';
+    el.style.top = ((wall.r + 1) * (cellSize + gap) - thick/2 - gap) + 'px';
+    el.style.left = (wall.c * (cellSize + gap)) + 'px';
+  } else {
+    el.style.width = thick + 'px';
+    el.style.height = (cellSize * 2 + gap) + 'px';
+    el.style.left = ((wall.c + 1) * (cellSize + gap) - thick/2 - gap) + 'px';
+    el.style.top = (wall.r * (cellSize + gap)) + 'px';
+  }
+
+  board.appendChild(el);
+  previewEl = el;
+}
+
+// ===== TIMER =====
+function startTimer() {
+  if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+  gameState.timerInterval = setInterval(() => {
+    const t = gameState.turn;
+    gameState.timers[t]--;
+    updateTimerUI();
+    if (gameState.timers[t] <= 0) {
+      clearInterval(gameState.timerInterval);
+      const winner = t === 'cyan' ? 'pink' : 'cyan';
+      showVictory(winner);
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  document.getElementById('oppTimer').textContent = fmt(gameState.timers['cyan']);
+  document.getElementById('youTimer').textContent = fmt(gameState.timers['pink']);
+}
+
+// ===== UPDATE UI =====
+function updateUI() {
+  const myColor = getMyColor();
+  const oppColor = myColor === 'pink' ? 'cyan' : 'pink';
+
+  // Turn indicator
+  const isMyTurn = gameState.turn === myColor;
+  document.getElementById('turnIndicator').textContent = isMyTurn ? 'YOUR TURN' : "OPPONENT'S TURN";
+
+  // Card highlight
+  document.getElementById('cardYou').className = 'player-card' + (isMyTurn ? ' your-turn-pink' : '');
+  document.getElementById('cardOpponent').className = 'player-card' + (!isMyTurn ? ' your-turn-cyan' : '');
+
+  // Wall counts
+  document.getElementById('youWallCount').textContent = gameState.wallsLeft[myColor];
+  document.getElementById('oppWallCount').textContent = gameState.wallsLeft[oppColor];
+  document.getElementById('wallsCount').textContent = gameState.wallsLeft[myColor];
+  document.getElementById('wallsCount').className = 'walls-count' + (myColor === 'cyan' ? ' cyan' : '');
+
+  // Wall bars
+  renderWallBars('youWallBars', gameState.wallsLeft[myColor], myColor);
+  renderWallBars('oppWallBars', gameState.wallsLeft[oppColor], oppColor);
+
+  // Wall btn state
+  const hasWalls = gameState.wallsLeft[myColor] > 0 && isMyTurn;
+  document.getElementById('wallBtnH').className = 'wall-btn wall-btn-h' + (!hasWalls ? ' disabled' : '');
+  document.getElementById('wallBtnV').className = 'wall-btn wall-btn-v' + (!hasWalls ? ' disabled' : '');
+
+  // Valid move hints
+  document.querySelectorAll('.cell.valid-move').forEach(c => c.classList.remove('valid-move'));
+  if (isMyTurn) {
+    const valids = getValidMoves(myColor);
+    valids.forEach(m => getCell(m.r, m.c)?.classList.add('valid-move'));
+  }
+
+  updateTimerUI();
+}
+
+function renderWallBars(id, count, color) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'wall-bar ' + color + (i >= count ? ' used' : '');
+    el.appendChild(bar);
+  }
+}
+
+// ===== VICTORY =====
+function showVictory(winner) {
+  if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+
+  // Flash board
+  const board = document.getElementById('board');
+  board.classList.add('winner-' + winner);
+
+  setTimeout(() => {
+    const isMyWin = winner === getMyColor() || (gameState.mode === 'local' && winner);
+    const title = document.getElementById('victoryTitle');
+    const sub = document.getElementById('victorySub');
+    const bg = document.getElementById('victoryBg');
+    const modal = document.getElementById('victoryModal');
+
+    if (gameState.mode === 'local') {
+      title.textContent = winner === 'cyan' ? 'Cyan wins!' : 'Pink wins!';
+    } else {
+      title.textContent = winner === getMyColor() ? 'You win' : 'You lose';
+    }
+
+    sub.textContent = winner === getMyColor() ? 'Nice run.' : 'Good game.';
+
+    if (winner === 'cyan') {
+      title.className = 'victory-title cyan-win';
+      bg.className = 'victory-bg cyan-win';
+      modal.className = 'victory-modal cyan-win';
+    } else {
+      title.className = 'victory-title';
+      bg.className = 'victory-bg';
+      modal.className = 'victory-modal';
+    }
+
+    document.getElementById('vMoves').textContent = gameState.moveCount;
+    document.getElementById('vWalls').textContent = `${10-gameState.wallsLeft.cyan}·${10-gameState.wallsLeft.pink}`;
+    document.getElementById('vTurns').textContent = `${gameState.turnCount.cyan}/${gameState.turnCount.pink}`;
+
+    showScreen('victoryScreen');
+  }, 600);
+}
+
+window.rematch = function() {
+  if (gameState.mode === 'online') {
+    showMatchmaking();
+  } else {
+    initGame();
+    showScreen('gameScreen');
+    startTimer();
+  }
+};
+
+window.backToMenu = function() {
+  if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+  if (waitingRef) remove(waitingRef);
+  showScreen('menuScreen');
+};
+
+window.leaveGame = function() {
+  if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+  showScreen('menuScreen');
+};
+
+// Online count
+const onlineRef = ref(db, '.info/connected');
+onValue(onlineRef, () => {
+  get(ref(db, 'waiting')).then(snap => {
+    const count = snap.val() ? Object.keys(snap.val()).length : 0;
+    document.getElementById('onlineCount').textContent = (count * 47 + 200) + ' PLAYERS ONLINE';
+  });
+});
+
+</script>
+</body>
+</html>
